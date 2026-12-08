@@ -296,7 +296,7 @@ describe('Complex Reservation Scenarios', function () {
         $this->actingAs($admin)
             ->patch(route('admin.reservations.update-status', $reservation), [
                 'status' => 'checked_in',
-            ])->assertStatus(200);
+            ])->assertRedirect();
 
         // Room should be occupied
         $this->assertDatabaseHas('rooms', [
@@ -308,7 +308,7 @@ describe('Complex Reservation Scenarios', function () {
         $this->actingAs($admin)
             ->patch(route('admin.reservations.update-status', $reservation), [
                 'status' => 'checked_out',
-            ])->assertStatus(200);
+            ])->assertRedirect();
 
         // Room should be available
         $this->assertDatabaseHas('rooms', [
@@ -338,7 +338,7 @@ describe('Complex Reservation Scenarios', function () {
     test('admin can update reservation with room change', function () {
         $admin = User::factory()->create(['role' => 'admin']);
         $reservation = Reservation::factory()->create();
-        $newRoom = Room::factory()->create(['status' => 'available']);
+        $newRoom = Room::factory()->create(['status' => 'available', 'capacity' => 4]);
 
         $oldRoomId = $reservation->room_id;
 

@@ -3,7 +3,15 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h4>Reservation #{{ $reservation->id }}</h4>
-    <a href="{{ route('guest.dashboard') }}" class="btn btn-secondary btn-sm">Back to Bookings</a>
+    <div class="d-flex gap-2">
+        @if(in_array($reservation->status, ['pending', 'confirmed']))
+        <form method="POST" action="{{ route('guest.reservation.cancel', $reservation) }}" onsubmit="return confirm('Cancel this reservation?')">
+            @csrf
+            <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+        </form>
+        @endif
+        <a href="{{ route('guest.dashboard') }}" class="btn btn-secondary btn-sm">Back</a>
+    </div>
 </div>
 
 @php
@@ -71,7 +79,27 @@
             </div>
             @if($balanceDue > 0)
             <div class="card-footer bg-white">
-                <small class="text-muted">Please contact the front desk to make a payment.</small>
+                <form method="POST" action="{{ route('guest.pay') }}" data-submit-label="Recording...">
+                    @csrf
+                    <input type="hidden" name="reservation_id" value="{{ $reservation->id }}">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-5">
+                            <label class="form-label form-label-sm" for="payment-amount">Amount (Rs.)</label>
+                            <input id="payment-amount" type="number" name="amount" class="form-control form-control-sm" value="{{ number_format($balanceDue, 2, '.', '') }}" step="0.01" min="1" max="{{ number_format($balanceDue, 2, '.', '') }}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label form-label-sm" for="payment-method">Method</label>
+                            <select id="payment-method" name="method" class="form-select form-select-sm">
+                                <option value="cash">Cash</option>
+                                <option value="card">Card</option>
+                                <option value="upi">UPI</option>
+                            </select>
+                        </div>
+                        <div class="col-3">
+                            <button type="submit" class="btn btn-primary btn-sm w-100">Pay</button>
+                        </div>
+                    </div>
+                </form>
             </div>
             @else
             <div class="card-footer bg-white">

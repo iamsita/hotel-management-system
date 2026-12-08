@@ -1,7 +1,12 @@
 @extends('layout')
 @section('title', 'Browse Rooms')
 @section('content')
-<h4 class="mb-4">Available Rooms</h4>
+<div class="page-heading">
+    <div>
+        <h4>Available Rooms</h4>
+        <p class="text-muted mb-0">Find a room and choose your stay dates.</p>
+    </div>
+</div>
 
 @if($hasActive)
     <div class="alert alert-info">You already have an active reservation. Complete or cancel it before booking a new room.</div>
@@ -76,12 +81,12 @@
                     @csrf
                     <input type="hidden" name="room_id" value="{{ $room->id }}">
                     <div class="mb-2">
-                        <label class="form-label form-label-sm">Check In</label>
-                        <input type="date" name="check_in" class="form-control form-control-sm" required>
+                        <label class="form-label form-label-sm" for="check-in-{{ $room->id }}">Check In</label>
+                        <input id="check-in-{{ $room->id }}" type="date" name="check_in" class="form-control form-control-sm" min="{{ now()->toDateString() }}" required>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label form-label-sm">Check Out</label>
-                        <input type="date" name="check_out" class="form-control form-control-sm" required>
+                        <label class="form-label form-label-sm" for="check-out-{{ $room->id }}">Check Out</label>
+                        <input id="check-out-{{ $room->id }}" type="date" name="check_out" class="form-control form-control-sm" min="{{ now()->addDay()->toDateString() }}" required>
                     </div>
                     <div class="mb-2">
                         <label class="form-label form-label-sm">Guests</label>

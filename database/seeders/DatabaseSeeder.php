@@ -12,6 +12,9 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             RoomSeeder::class,
             FoodSeeder::class,
+            ReservationSeeder::class,
+            FoodOrderSeeder::class,
+            PaymentSeeder::class,
         ]);
     }
 }

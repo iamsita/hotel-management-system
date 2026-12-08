@@ -9,6 +9,8 @@ use App\Models\Reservation;
 use App\Models\Room;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class GuestBookingController extends Controller
 {
@@ -37,29 +39,72 @@ class GuestBookingController extends Controller
             return back()->withErrors(['booking' => 'You already have an active reservation. Complete or cancel it before booking again.']);
         }
 
+        $roomId = $request->integer('room_id');
+        $room = Room::find($roomId);
+
         $validated = $request->validate([
             'room_id' => 'required|exists:rooms,id',
             'check_in' => 'required|date|after_or_equal:today',
             'check_out' => 'required|date|after:check_in',
-            'guests' => 'required|integer|min:1',
+            'guests' => 'required|integer|min:1|max:'.($room?->capacity ?? 1),
         ]);
 
-        $room = Room::findOrFail($validated['room_id']);
+        try {
+            DB::transaction(function () use ($validated) {
+                $room = Room::whereKey($validated['room_id'])->lockForUpdate()->firstOrFail();
 
-        // ALGORITHM: Interval Overlap Detection - check if room is available for these dates
-        if (! $room->isAvailable($validated['check_in'], $validated['check_out'])) {
-            return back()->withErrors(['booking' => 'This room is already booked for the selected dates. Please choose different dates.']);
+                if ($room->status === 'maintenance') {
+                    throw ValidationException::withMessages([
+                        'booking' => 'This room is currently under maintenance.',
+                    ]);
+                }
+
+                if (! $room->isAvailable($validated['check_in'], $validated['check_out'])) {
+                    throw ValidationException::withMessages([
+                        'booking' => 'This room is already booked for the selected dates. Please choose different dates.',
+                    ]);
+                }
+
+                $nights = Carbon::parse($validated['check_in'])->diffInDays(Carbon::parse($validated['check_out']));
+                Reservation::create([
+                    ...$validated,
+                    'user_id' => auth()->id(),
+                    'total_amount' => $nights * $room->price_per_night,
+                    'status' => 'pending',
+                ]);
+            });
+        } catch (ValidationException $exception) {
+            throw $exception;
         }
 
-        $nights = Carbon::parse($validated['check_in'])->diffInDays(Carbon::parse($validated['check_out']));
-
-        $validated['user_id'] = auth()->id();
-        $validated['total_amount'] = $nights * $room->price_per_night;
-        $validated['status'] = 'pending';
-
-        Reservation::create($validated);
-
         return redirect()->route('guest.dashboard')->with('success', 'Booking request submitted!');
+    }
+
+    public function cancel(Reservation $reservation)
+    {
+        if ($reservation->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        if (! in_array($reservation->status, ['pending', 'confirmed'], true)) {
+            return back()->withErrors(['booking' => 'This reservation can no longer be cancelled.']);
+        }
+
+        DB::transaction(function () use ($reservation) {
+            $reservation = Reservation::whereKey($reservation->id)->lockForUpdate()->firstOrFail();
+            $reservation->update(['status' => 'cancelled']);
+
+            $roomHasActiveStay = Reservation::where('room_id', $reservation->room_id)
+                ->whereIn('status', ['pending', 'confirmed', 'checked_in'])
+                ->where('id', '!=', $reservation->id)
+                ->exists();
+
+            if (! $roomHasActiveStay) {
+                $reservation->room()->update(['status' => 'available']);
+            }
+        });
+
+        return redirect()->route('guest.dashboard')->with('success', 'Reservation cancelled.');
     }
 
     public function show(Reservation $reservation)
@@ -112,7 +157,9 @@ class GuestBookingController extends Controller
             ->where('status', 'checked_in')
             ->firstOrFail();
 
-        $food = Food::findOrFail($validated['food_id']);
+        $food = Food::where('id', $validated['food_id'])
+            ->where('available', true)
+            ->firstOrFail();
         $validated['total_price'] = $food->price * $validated['quantity'];
         $validated['status'] = 'pending';
 

@@ -13,10 +13,12 @@ class ReservationFactory extends Factory
     {
         $checkIn = $this->faker->dateTimeBetween('-6 months', '-1 month');
         $checkOut = (clone $checkIn)->modify('+'.rand(1, 5).' days');
-        $room = Room::inRandomOrder()->first();
+        $room = Room::inRandomOrder()->first() ?? Room::factory()->create();
+        $guest = User::where('role', 'guest')->inRandomOrder()->first()
+            ?? User::factory()->create(['role' => 'guest']);
 
         return [
-            'user_id' => User::where('role', 'guest')->inRandomOrder()->value('id'),
+            'user_id' => $guest->id,
             'room_id' => $room->id,
             'check_in' => $checkIn->format('Y-m-d'),
             'check_out' => $checkOut->format('Y-m-d'),

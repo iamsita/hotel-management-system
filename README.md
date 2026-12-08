@@ -1,6 +1,6 @@
-# Hotel Management System
+# StayDesk Hotel Management
 
-A comprehensive Laravel-based hotel management system designed to streamline hotel operations including room reservations, guest management, billing, food ordering, and cleaning requests.
+StayDesk is a Laravel 12 and Bootstrap hotel operations demo for room inventory, guest accounts, reservations, check-in/check-out, food orders, and payment tracking.
 
 ## Table of Contents
 
@@ -19,7 +19,7 @@ Make sure your system has the following installed:
 
 - **PHP**: 8.2 or higher
 - **Composer**: Latest version ([Download](https://getcomposer.org/))
-- **Node.js**: 16 or higher ([Download](https://nodejs.org/))
+- **Node.js**: 20 or higher ([Download](https://nodejs.org/))
 - **npm**: Comes with Node.js
 - **Database**: MySQL 8.0+ or SQLite
 - **Git**: For version control
@@ -63,7 +63,21 @@ php artisan key:generate
 
 ### Step 6: Configure Database
 
-Edit the `.env` file and configure your database connection:
+For a local SQLite setup:
+
+```bash
+touch database/database.sqlite
+```
+
+```env
+DB_CONNECTION=sqlite
+DB_DATABASE=/absolute/path/to/hotel-management-system/database/database.sqlite
+SESSION_DRIVER=file
+CACHE_STORE=file
+QUEUE_CONNECTION=sync
+```
+
+For MySQL:
 
 **For MySQL:**
 
@@ -76,26 +90,29 @@ DB_USERNAME=root
 DB_PASSWORD=your_password
 ```
 
-**For SQLite:**
-
-```env
-DB_CONNECTION=sqlite
-DB_DATABASE=/absolute/path/to/database.sqlite
-```
-
 ### Step 7: Run Database Migrations
 
 ```bash
 php artisan migrate
 ```
 
-### Step 8: Run Database Seeders (Optional - for demo data)
+### Step 8: Seed Demo Data
 
 ```bash
 php artisan db:seed
 ```
 
 This will populate the database with sample rooms, services, food items, and reservations.
+
+The application includes these demo accounts:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@gmail.com` | `password` |
+| Guest | `guest@gmail.com` | `password` |
+| Guest | `guest2@gmail.com` | `password` |
+
+The demo seed includes 40 rooms, 30+ guest accounts, reservations across every status, food orders, and payment history. Seeders use `updateOrCreate` for their demo records and rerunning `db:seed` does not intentionally create duplicates.
 
 ---
 
@@ -193,17 +210,7 @@ php artisan migrate
 php artisan migrate:rollback
 ```
 
-### Fresh Migration (Drop all tables and re-run)
-
-```bash
-php artisan migrate:fresh
-```
-
-### Rollback All and Reseed
-
-```bash
-php artisan migrate:fresh --seed
-```
+Do not use `migrate:fresh` or `migrate:reset` against a database containing data you want to preserve. These commands are destructive. Apply forward-compatible migrations with `php artisan migrate` instead.
 
 ---
 
@@ -303,7 +310,7 @@ npm ci  # For CI environments
 
 - Ensure database credentials in `.env` are correct
 - Verify database exists and is accessible
-- Try: `php artisan migrate:fresh` (warning: this drops all tables)
+- In a throwaway local database, run `php artisan migrate:fresh --seed --env=testing`. Never use this command on a database with important data.
 
 ### Issue: Permission denied on artisan
 

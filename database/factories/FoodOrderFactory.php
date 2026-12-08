@@ -10,11 +10,12 @@ class FoodOrderFactory extends Factory
 {
     public function definition(): array
     {
-        $food = Food::inRandomOrder()->first();
+        $food = Food::inRandomOrder()->first() ?? Food::factory()->create();
+        $reservation = Reservation::inRandomOrder()->first() ?? Reservation::factory()->create();
         $quantity = rand(1, 3);
 
         return [
-            'reservation_id' => Reservation::inRandomOrder()->value('id'),
+            'reservation_id' => $reservation->id,
             'food_id' => $food->id,
             'quantity' => $quantity,
             'total_price' => $food->price * $quantity,

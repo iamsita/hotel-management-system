@@ -9,8 +9,10 @@ class PaymentFactory extends Factory
 {
     public function definition(): array
     {
+        $reservation = Reservation::inRandomOrder()->first() ?? Reservation::factory()->create();
+
         return [
-            'reservation_id' => Reservation::inRandomOrder()->value('id'),
+            'reservation_id' => $reservation->id,
             'amount' => $this->faker->randomFloat(2, 50, 500),
             'method' => $this->faker->randomElement(['cash', 'card', 'upi']),
             'status' => 'completed',

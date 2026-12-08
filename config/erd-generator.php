@@ -1,9 +1,5 @@
 <?php
 
-use App\Models\Charge;
-use App\Models\CleaningRequest;
-use App\Models\Service;
-
 return [
 
     /*
@@ -22,10 +18,6 @@ return [
      * and an array of relation names to ignore.
      */
     'ignore' => [
-        Charge::class,
-        // CleaningRequest::class,
-        Service::class,
-
         // User::class,
         // Post::class => [
         //     'user'

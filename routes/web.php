@@ -93,7 +93,9 @@ Route::middleware('auth')->name('guest.')->group(function () {
     Route::get('guest/dashboard', [DashboardController::class, 'guest'])->name('dashboard');
     Route::get('guest/rooms', [GuestBookingController::class, 'rooms'])->name('rooms');
     Route::post('guest/book', [GuestBookingController::class, 'book'])->name('book');
+    Route::post('guest/reservation/{reservation}/cancel', [GuestBookingController::class, 'cancel'])->name('reservation.cancel');
     Route::get('guest/reservation/{reservation}', [GuestBookingController::class, 'show'])->name('reservation.show');
     Route::get('guest/menu', [GuestBookingController::class, 'menu'])->name('menu');
     Route::post('guest/order-food', [GuestBookingController::class, 'orderFood'])->name('order-food');
+    Route::post('guest/pay', [GuestBookingController::class, 'pay'])->name('pay');
 });

@@ -36,7 +36,7 @@ class RoomController extends Controller
             $query->where('price_per_night', '<=', $request->price_to);
         }
 
-        $rooms = $query->paginate(10)->withQueryString();
+        $rooms = $query->paginate(15)->withQueryString();
 
         return view('admin.rooms.index', [
             'rooms' => $rooms,
@@ -46,6 +46,11 @@ class RoomController extends Controller
     public function create()
     {
         return view('admin.rooms.create');
+    }
+
+    public function show(Room $room)
+    {
+        return redirect()->route('admin.rooms.edit', $room);
     }
 
     public function store(Request $request)
@@ -88,6 +93,11 @@ class RoomController extends Controller
 
     public function destroy(Room $room)
     {
+        if ($room->reservations()->whereIn('status', ['pending', 'confirmed', 'checked_in'])->exists()) {
+            return back()->withErrors(['room' => 'This room cannot be deleted because it has active reservations. Cancel or complete them first.']);
+        }
+
+        $room->reservations()->delete();
         $room->delete();
 
         return redirect()->route('admin.rooms.index')->with('success', 'Room deleted.');

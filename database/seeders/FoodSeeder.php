@@ -23,7 +23,14 @@ class FoodSeeder extends Seeder
         ];
 
         foreach ($foods as $food) {
-            Food::create(array_merge($food, ['available' => true]));
+            Food::updateOrCreate(
+                ['name' => $food['name']],
+                [
+                    'category' => $food['category'],
+                    'price' => $food['price'],
+                    'available' => true,
+                ]
+            );
         }
     }
 }

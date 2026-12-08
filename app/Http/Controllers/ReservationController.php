@@ -8,6 +8,8 @@ use App\Models\Room;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ReservationController extends Controller
 {
@@ -67,19 +69,38 @@ class ReservationController extends Controller
             'guests' => 'required|integer|min:1',
         ]);
 
-        $room = Room::findOrFail($validated['room_id']);
+        try {
+            DB::transaction(function () use ($validated) {
+                $room = Room::whereKey($validated['room_id'])->lockForUpdate()->firstOrFail();
 
-        // ALGORITHM: Interval Overlap Detection - prevent double booking
-        if (! $room->isAvailable($validated['check_in'], $validated['check_out'])) {
-            return back()->withErrors(['room_id' => 'This room is already booked for the selected dates.'])->withInput();
+                if ($validated['guests'] > $room->capacity) {
+                    throw ValidationException::withMessages([
+                        'guests' => 'This room accommodates up to '.$room->capacity.' guests.',
+                    ]);
+                }
+
+                if ($room->status === 'maintenance') {
+                    throw ValidationException::withMessages([
+                        'room_id' => 'This room is currently under maintenance.',
+                    ]);
+                }
+
+                if (! $room->isAvailable($validated['check_in'], $validated['check_out'])) {
+                    throw ValidationException::withMessages([
+                        'room_id' => 'This room is already booked for the selected dates.',
+                    ]);
+                }
+
+                $nights = Carbon::parse($validated['check_in'])->diffInDays(Carbon::parse($validated['check_out']));
+                Reservation::create([
+                    ...$validated,
+                    'total_amount' => $nights * $room->price_per_night,
+                    'status' => 'confirmed',
+                ]);
+            });
+        } catch (ValidationException $exception) {
+            throw $exception;
         }
-
-        $nights = Carbon::parse($validated['check_in'])->diffInDays(Carbon::parse($validated['check_out']));
-        $validated['total_amount'] = $nights * $room->price_per_night;
-        $validated['status'] = 'confirmed';
-
-        Reservation::create($validated);
-        $room->update(['status' => 'occupied']);
 
         return redirect()->route('admin.reservations.index')->with('success', 'Reservation created.');
     }
@@ -117,6 +138,9 @@ class ReservationController extends Controller
         ]);
 
         $room = Room::findOrFail($validated['room_id']);
+        if ($validated['guests'] > $room->capacity) {
+            return back()->withErrors(['guests' => 'This room accommodates up to '.$room->capacity.' guests.'])->withInput();
+        }
 
         // ALGORITHM: Interval Overlap Detection - prevent double booking (exclude current reservation)
         if (! $room->isAvailable($validated['check_in'], $validated['check_out'], $reservation->id)) {
@@ -157,9 +181,13 @@ class ReservationController extends Controller
         if ($newStatus === 'checked_in') {
             $reservation->room->update(['status' => 'occupied']);
         } elseif (in_array($newStatus, ['checked_out', 'cancelled'])) {
-            $reservation->room->update(['status' => 'available']);
-        } elseif ($newStatus === 'confirmed') {
-            $reservation->room->update(['status' => 'occupied']);
+            $roomHasActiveStay = Reservation::where('room_id', $reservation->room_id)
+                ->whereIn('status', ['pending', 'confirmed', 'checked_in'])
+                ->exists();
+
+            if (! $roomHasActiveStay) {
+                $reservation->room->update(['status' => 'available']);
+            }
         }
 
         return back()->with('success', "Status changed from {$oldStatus} to {$newStatus}.");

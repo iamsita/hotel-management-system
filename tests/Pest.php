@@ -1,9 +1,11 @@
 <?php
 
-pest()->extend(Tests\DuskTestCase::class)
-    ->in('Browser');
-
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\DuskTestCase;
 use Tests\TestCase;
+
+pest()->extend(DuskTestCase::class)
+    ->in('Browser');
 
 /*
 |--------------------------------------------------------------------------
@@ -17,7 +19,7 @@ use Tests\TestCase;
 */
 
 pest()->extend(TestCase::class)
- // ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+    ->use(RefreshDatabase::class)
     ->in('Feature');
 
 /*
